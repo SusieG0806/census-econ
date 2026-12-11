@@ -6,13 +6,12 @@ build:
     python: "3.13"
 
 sphinx:
-  configuration: Final_Project/census-econ/docs/conf.py
+  configuration: docs/conf.py
   fail_on_warning: true
 
 python:
   install:
     - method: uv
       command: sync
-      path: Final_Project/census-econ
       groups:
         - docs

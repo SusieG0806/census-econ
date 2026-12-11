@@ -1,424 +1,539 @@
 # census-econ
 
-`census-econ` is a user-friendly Python client for the U.S. Census Bureau Economic Indicators Time Series API.
+`census-econ` is a small Python client for the U.S. Census Bureau Economic Indicators Time Series (EITS) API.
 
-The package focuses on making Census economic indicator data easier to retrieve, interpret, and analyze in pandas. In addition to downloading data from the API, `census-econ` converts code-oriented Census fields into more readable labels, standardizes common columns, parses dates and numeric values, and provides convenience functions for commonly used economic datasets.
+The package provides a convenient interface for downloading selected Census economic indicator datasets and returning them as tidy pandas DataFrames. In addition to a generic API interface, it includes dataset-specific convenience methods and cleaning functions that convert raw Census codes into more readable labels and standardized columns.
 
-## Why census-econ?
+## Links
 
-General-purpose Census API packages already exist. In particular, [`censusdis`](https://pypi.org/project/censusdis/) provides broad access to Census datasets and can download Census API results into pandas DataFrames.
+- TestPyPI: https://test.pypi.org/project/census-econ/
+- Documentation: https://census-econ-yixin.readthedocs.io/
+- Source code: https://github.com/SusieG0806/census-econ
 
-`census-econ` has a narrower goal: it focuses specifically on the U.S. Census Bureau Economic Indicators Time Series API and adds an economic-data-oriented layer on top of the raw API structure.
+## Why this package?
 
-In particular, the package aims to:
+The Census Bureau provides many economic datasets through public APIs, but raw API responses often contain coded values, inconsistent field names, and string-formatted numeric or date values.
 
-- replace Census code-oriented fields and values with readable labels where possible;
-- preserve the original Census codes for reference;
-- standardize common columns across Economic Indicators datasets;
-- parse monthly time fields into pandas datetime values;
-- convert numeric values to appropriate numeric types;
-- convert Census `yes` / `no` fields into boolean values;
-- provide convenience functions for commonly used economic indicators;
-- validate and standardize common query inputs;
-- provide consistent API error handling and retry behavior; and
-- return tidy pandas DataFrames that are easier to use directly in analysis.
+`census-econ` is designed specifically for several Economic Indicators Time Series datasets. It provides:
 
-The goal is therefore not simply to reproduce the generic Census download functionality available in packages such as `censusdis`, but to make Economic Indicators datasets easier to discover, interpret, and analyze.
+- a small Python interface to the Census EITS API;
+- convenience methods for commonly used datasets;
+- standardized DataFrame output;
+- readable labels for Census codes;
+- numeric, datetime, and boolean type conversion;
+- preservation of original Census codes;
+- API-key handling through environment variables;
+- retries for rate limiting, server errors, and timeouts;
+- explicit error messages through `CensusEconError`;
+- offline unit tests using mocked API responses.
+
+## Relationship to `censusdis`
+
+The Python ecosystem already includes [`censusdis`](https://github.com/vengroff/censusdis), a more general package for discovering and downloading Census datasets.
+
+`census-econ` does not attempt to replace `censusdis`.
+
+Instead, this project focuses specifically on the Census Bureau Economic Indicators Time Series API and provides a more specialized interface for selected EITS datasets.
+
+Its main added value is:
+
+- dataset-specific convenience functions;
+- human-readable labels instead of only raw Census codes;
+- standardized column names across supported datasets;
+- automatic conversion of dates, numeric values, and yes/no fields;
+- cleaning functions tailored to the structure of EITS responses.
+
+For users who need broad access to many Census datasets, `censusdis` may be a better general-purpose choice. For users working specifically with the supported EITS datasets, `census-econ` provides a smaller and more opinionated interface.
 
 ## Supported datasets
 
-The current version includes convenience functions for three Census Economic Indicators datasets:
+The package currently includes convenience methods and cleaning functions for three Census EITS datasets:
 
-### New Residential Construction
+| Dataset | Census code | Convenience method |
+|---|---|---|
+| Residential Construction | `resconst` | `get_residential_construction()` |
+| Monthly Retail Trade Survey | `marts` | `get_retail_sales()` |
+| Business Formation Statistics | `bfs` | `get_business_formations()` |
 
-Dataset code: `resconst`
-
-Convenience function:
-
-```python
-client.get_residential_construction()
-```
-
-The cleaned output includes readable housing categories such as:
-
-- Housing starts
-- Annualized housing starts
-- Building permits
-- Housing completions
-- Housing units under construction
-- Authorized but not started
-
-### Advance Monthly Retail Sales
-
-Dataset code: `marts`
-
-Convenience function:
-
-```python
-client.get_retail_sales()
-```
-
-The cleaned output includes readable retail categories and data-type labels such as:
-
-- Building material and garden equipment and supplies dealers
-- Food and beverage stores
-- Motor vehicle and parts dealers
-- Sales - Monthly
-- Month-to-month percent change in sales
-
-### Business Formation Statistics
-
-Dataset code: `bfs`
-
-Convenience function:
-
-```python
-client.get_business_formations()
-```
-
-The cleaned output includes readable labels such as:
-
-- Business Applications
-- High-Propensity Business Applications
-- Business Applications with Planned Wages
-- Projected Business Formations within 4 Quarters
-- Projected Business Formations within 8 Quarters
+The generic `get()` method can also be used to make other EITS API requests.
 
 ## Installation
 
-Install the package with:
+### Install from TestPyPI
+
+Version `0.1.0` is published on TestPyPI.
+
+Because TestPyPI is a testing package index and may not contain all dependencies, first install the package dependencies from the normal Python package index:
 
 ```bash
-pip install census-econ
+python -m pip install pandas requests
 ```
 
-For local development with `uv`:
+Then install `census-econ` from TestPyPI without resolving dependencies there:
 
 ```bash
-git clone <repository-url>
+python -m pip install \
+  --index-url https://test.pypi.org/simple/ \
+  --no-deps \
+  census-econ==0.1.0
+```
+
+Verify the installation:
+
+```bash
+python -c "import census_econ; print(census_econ.__version__)"
+```
+
+Expected output:
+
+```text
+0.1.0
+```
+
+### Install from source
+
+Clone the public repository:
+
+```bash
+git clone https://github.com/SusieG0806/census-econ.git
 cd census-econ
+```
+
+If `uv` is installed:
+
+```bash
 uv sync
+```
+
+To include development dependencies:
+
+```bash
+uv sync --group dev
 ```
 
 ## Census API key
 
-A U.S. Census Bureau API key is required.
+A Census API key is recommended for making requests to the Census API.
 
-Create an environment variable named `CENSUS_API_KEY`:
+The package looks for the key in the environment variable:
+
+```text
+CENSUS_API_KEY
+```
+
+For example, on macOS or Linux:
 
 ```bash
 export CENSUS_API_KEY="your-api-key"
 ```
 
-Do not store API keys directly in source code or commit them to GitHub.
+Do not commit a real API key to Git or place it directly in source code.
 
-You may also pass the key directly when creating the client:
+You may also pass a key directly when creating the client:
 
 ```python
 from census_econ import CensusEconClient
 
-client = CensusEconClient(
-    api_key="your-api-key"
-)
+client = CensusEconClient(api_key="your-api-key")
 ```
 
 Using an environment variable is recommended.
 
 ### Getting a Census API key
 
-A free Census API key can be requested from the U.S. Census Bureau API key signup page:
+A Census API key can be requested from the U.S. Census Bureau API key signup page:
 
 https://api.census.gov/data/key_signup.html
 
-After receiving the key, follow the activation instructions in the Census email before using it.
+After receiving the key, store it in the `CENSUS_API_KEY` environment variable before running examples that make live API requests.
 
 ## Quick start
+
+Create a client:
 
 ```python
 from census_econ import CensusEconClient
 
 client = CensusEconClient()
+```
 
-df = client.get_residential_construction(
-    time_period="2025-01"
+If `CENSUS_API_KEY` is defined in the environment, the client will use it automatically.
+
+## Residential Construction
+
+Download Residential Construction data:
+
+```python
+housing = client.get_residential_construction(
+    time_period="2024-01"
+)
+
+print(housing.head())
+```
+
+By default, `clean=True`, so the result is returned as a cleaned DataFrame.
+
+The cleaning step:
+
+- renames important fields to consistent names;
+- converts `cell_value` to numeric values;
+- converts time fields to pandas datetime values;
+- converts known Census codes into readable labels;
+- preserves the original codes.
+
+To return the raw API response as a DataFrame:
+
+```python
+housing_raw = client.get_residential_construction(
+    time_period="2024-01",
+    clean=False,
+)
+```
+
+## Monthly Retail Trade Survey
+
+Download Monthly Retail Trade Survey data:
+
+```python
+retail = client.get_retail_sales(
+    time_period="2024-01"
+)
+
+print(retail.head())
+```
+
+A time range can also be requested:
+
+```python
+retail = client.get_retail_sales(
+    time_period="from 2024-01 to 2025-01"
+)
+```
+
+The cleaned output includes readable labels for fields such as data type and category while retaining the original Census codes.
+
+Example filtering:
+
+```python
+filtered = retail[
+    (retail["category_code"] == "444")
+    & (retail["data_type_code"] == "SM")
+    & (retail["seasonally_adjusted"] == True)
+]
+
+print(filtered)
+```
+
+## Business Formation Statistics
+
+Download Business Formation Statistics for the United States:
+
+```python
+bfs = client.get_business_formations(
+    time_period="2024-01"
+)
+
+print(bfs.head())
+```
+
+The default geography is:
+
+```text
+us:*
+```
+
+It can also be supplied explicitly:
+
+```python
+bfs = client.get_business_formations(
+    time_period="2024-01",
+    geography="us:*",
+)
+```
+
+For cleaned national data, the package converts the raw `us` field into a standardized geography code and adds a readable geography label.
+
+## Generic API interface
+
+The package also provides a generic `get()` method for users who want direct control over an EITS request.
+
+Example:
+
+```python
+df = client.get(
+    dataset="marts",
+    variables=["cell_value", "time_slot_id"],
+    time_period="2024-01",
 )
 
 print(df.head())
 ```
 
-The returned DataFrame contains cleaned columns such as:
-
-```text
-value
-data_type
-time_slot_id
-is_error
-category
-seasonally_adjusted
-date
-data_type_label
-category_label
-```
-
-The original Census codes are preserved while readable labels are added.
-
-For example:
-
-```text
-category = ASTARTS
-category_label = Annualized housing starts
-```
-
-## Retail sales example
-
-```python
-from census_econ import CensusEconClient
-
-client = CensusEconClient()
-
-retail = client.get_retail_sales(
-    time_period="2025-01"
-)
-
-print(
-    retail[
-        [
-            "category",
-            "category_label",
-            "data_type",
-            "data_type_label",
-            "value",
-        ]
-    ].head()
-)
-```
-
-A raw Census value such as:
-
-```text
-category = 444
-```
-
-is supplemented with a readable label such as:
-
-```text
-category_label =
-Building material and garden equipment and supplies dealers
-```
-
-## Business formation example
-
-```python
-from census_econ import CensusEconClient
-
-client = CensusEconClient()
-
-bfs = client.get_business_formations(
-    time_period="2025-01"
-)
-
-print(
-    bfs[
-        [
-            "data_type",
-            "data_type_label",
-            "value",
-            "date",
-            "geography_label",
-        ]
-    ].head()
-)
-```
-
-For example:
-
-```text
-BA_HBA
-```
-
-is supplemented with:
-
-```text
-High-Propensity Business Applications
-```
-
-## Raw versus cleaned output
-
-Convenience functions return cleaned data by default.
-
-```python
-clean = client.get_residential_construction(
-    time_period="2025-01"
-)
-```
-
-To retrieve the original Census API fields instead:
-
-```python
-raw = client.get_residential_construction(
-    time_period="2025-01",
-    clean=False,
-)
-```
-
-The same pattern works for retail sales and business formation data.
-
-## Generic API access
-
-Users can also query supported Economic Indicators datasets directly:
-
-```python
-df = client.get(
-    dataset="resconst",
-    variables=[
-        "cell_value",
-        "data_type_code",
-        "category_code",
-        "seasonally_adj",
-        "error_data",
-    ],
-    time_period="2025-01",
-)
-```
-
-For datasets that require a geography predicate:
+A geography can optionally be supplied:
 
 ```python
 df = client.get(
     dataset="bfs",
-    variables=[
-        "cell_value",
-        "data_type_code",
-        "category_code",
-        "seasonally_adj",
-    ],
-    time_period="2025-01",
+    variables=["cell_value", "time_slot_id"],
+    time_period="2024-01",
     geography="us:*",
 )
 ```
 
-## Error handling
+The generic method returns the API response as a pandas DataFrame without applying dataset-specific cleaning.
 
-`census-econ` defines a package-specific exception:
+## Raw versus cleaned data
+
+Each dataset-specific convenience method accepts a `clean` argument.
+
+For example:
 
 ```python
-from census_econ import CensusEconError
+clean_df = client.get_retail_sales(
+    time_period="2024-01",
+    clean=True,
+)
+
+raw_df = client.get_retail_sales(
+    time_period="2024-01",
+    clean=False,
+)
 ```
 
-The client handles several common API problems, including:
+Using `clean=True` applies the corresponding cleaning function:
 
-- missing API keys;
-- request timeouts;
-- Census API rate limits;
-- temporary server errors;
-- HTTP request failures; and
-- non-JSON responses.
+```python
+from census_econ import (
+    clean_resconst,
+    clean_marts,
+    clean_bfs,
+)
+```
 
-Temporary rate-limit and server failures are retried automatically.
+The cleaning functions can also be called directly on compatible DataFrames.
+
+## Data cleaning
+
+The package follows several general cleaning principles.
+
+### Readable labels
+
+Raw Census codes are converted into readable labels when mappings are known.
+
+The original codes are retained in separate columns so that no information is lost.
+
+### Numeric conversion
+
+Values returned by the API as strings are converted to numeric types when appropriate.
+
+For example:
+
+```text
+"12345"
+```
+
+becomes a numeric value rather than remaining a string.
+
+### Date conversion
+
+Time variables are converted to pandas datetime values where appropriate, making filtering and time-series analysis easier.
+
+### Boolean conversion
+
+Yes/no variables are converted to pandas nullable boolean values when applicable.
+
+### Unknown codes
+
+Unknown or newly introduced Census codes are preserved rather than causing the cleaning step to fail.
+
+This makes the package more robust to changes in Census API responses.
+
+## Error handling
+
+API-related failures are wrapped in:
+
+```python
+CensusEconError
+```
+
+Example:
+
+```python
+from census_econ import CensusEconClient, CensusEconError
+
+client = CensusEconClient()
+
+try:
+    data = client.get_retail_sales(
+        time_period="2024-01"
+    )
+except CensusEconError as exc:
+    print(f"Census API request failed: {exc}")
+```
+
+The client handles several common failure conditions.
+
+### Rate limiting
+
+HTTP `429 Too Many Requests` responses are retried.
+
+When the Census API supplies a `Retry-After` header, the client uses it before retrying.
+
+### Server errors
+
+Temporary `5xx` server errors are retried using exponential backoff.
+
+### Timeouts
+
+Request timeouts are retried before a final `CensusEconError` is raised.
+
+### Invalid responses
+
+HTTP request failures and invalid JSON responses are converted into descriptive `CensusEconError` exceptions.
 
 ## Pagination
 
-The supported Census Economic Indicators Time Series endpoints do not expose a documented page-number, page-size, or continuation-token pagination interface.
+The Census Economic Indicators Time Series API does not currently document a conventional pagination system based on page numbers, page sizes, offsets, or continuation tokens for these requests.
 
-For time-series retrieval, users can request a complete period directly with Census time expressions such as:
+For the supported EITS datasets, larger time ranges are requested directly through the API's time expressions.
 
-```text
-from 2024-01 to 2025-01
+For example:
+
+```python
+retail = client.get_retail_sales(
+    time_period="from 2024-01 to 2025-01"
+)
+```
+
+Therefore, `census-econ` does not implement artificial page-by-page pagination for these endpoints.
+
+If the upstream API introduces a documented pagination mechanism in the future, pagination support can be added to the client.
 
 ## Testing
 
-The test suite uses mocked API responses and local DataFrames, so tests do not require internet access or a real Census API key.
+The project uses `pytest`.
 
-Run the tests with:
+Install development dependencies:
 
 ```bash
-uv run pytest -v
+uv sync --group dev
 ```
 
-The current test suite covers:
+Run the test suite:
 
-- missing API keys;
-- successful API response parsing;
-- HTTP errors;
-- residential construction cleaning;
-- retail sales cleaning;
-- business formation cleaning;
-- readable code labels;
-- numeric conversion;
-- date parsing;
-- boolean conversion; and
-- preservation of unknown codes.
+```bash
+uv run pytest
+```
 
-## Package structure
+The tests use mocked HTTP responses and do not require a real Census API key or live network access.
+
+The test suite covers areas including:
+
+- generic API requests;
+- convenience methods;
+- data cleaning;
+- unknown Census codes;
+- rate-limit retries;
+- timeout retries;
+- error handling.
+
+## Example vignette
+
+A Jupyter notebook demonstrating the package is available at:
 
 ```text
-census-econ/
-├── src/
-│   └── census_econ/
-│       ├── __init__.py
-│       ├── client.py
-│       └── cleaning.py
-├── tests/
-│   ├── test_client.py
-│   └── test_cleaning.py
-├── README.md
-├── pyproject.toml
-└── uv.lock
+examples/vignette.ipynb
 ```
 
-## Data source
+The vignette demonstrates:
 
-The package uses the U.S. Census Bureau Economic Indicators Time Series API:
+- setting up the client;
+- downloading Residential Construction data;
+- downloading Monthly Retail Trade Survey data;
+- downloading Business Formation Statistics data;
+- requesting a multi-month time range;
+- filtering cleaned retail data;
+- plotting a retail time series.
 
-```text
-https://api.census.gov/data/timeseries/eits/
-```
-
-Relevant Census datasets include:
-
-- `resconst` — New Residential Construction
-- `marts` — Advance Monthly Retail Sales
-- `bfs` — Business Formation Statistics
-
-## Development
-
-Install dependencies:
+To run the notebook locally:
 
 ```bash
-uv sync
+uv sync --group dev
+uv run jupyter notebook examples/vignette.ipynb
 ```
 
-Run tests:
-
-```bash
-uv run pytest -v
-```
-
-Run Python in the project environment:
-
-```bash
-uv run python
-```
+A Census API key is required for cells that make live API requests.
 
 ## Documentation
 
-Full package documentation will be available through Read the Docs.
+The documentation is built with Sphinx and hosted on Read the Docs:
 
-Documentation will include:
+https://census-econ-yixin.readthedocs.io/
 
-- installation instructions;
-- API reference;
-- dataset-specific examples;
-- error-handling guidance; and
-- a worked economic-data vignette.
+To build the documentation locally:
+
+```bash
+uv sync --group docs
+uv run sphinx-build -W -b html docs docs/_build/html
+```
+
+The generated HTML documentation will be located in:
+
+```text
+docs/_build/html
+```
+
+## Project structure
+
+```text
+census-econ/
+├── .gitignore
+├── .readthedocs.yaml
+├── LICENSE
+├── README.md
+├── pyproject.toml
+├── uv.lock
+├── docs/
+│   ├── api.rst
+│   ├── conf.py
+│   ├── index.rst
+│   ├── installation.rst
+│   └── usage.rst
+├── examples/
+│   └── vignette.ipynb
+├── src/
+│   └── census_econ/
+│       ├── __init__.py
+│       ├── cleaning.py
+│       └── client.py
+└── tests/
+    ├── test_cleaning.py
+    └── test_client.py
+```
+
+## Public package
+
+The package is published on TestPyPI as version `0.1.0`:
+
+https://test.pypi.org/project/census-econ/
+
+Example installation:
+
+```bash
+python -m pip install pandas requests
+
+python -m pip install \
+  --index-url https://test.pypi.org/simple/ \
+  --no-deps \
+  census-econ==0.1.0
+```
 
 ## License
 
-This project is distributed under the MIT License.
+This project is released under the MIT License.
+
+See the `LICENSE` file for details.
 
 ## Author
 
 Yixin Gou
-
-Columbia University  
-QMSS G5072 Modern Data Structures

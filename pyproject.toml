@@ -1,0 +1,59 @@
+[project]
+name = "census-econ"
+version = "0.1.0"
+description = "A user-friendly Python client for the U.S. Census Bureau Economic Indicators Time Series API"
+readme = "README.md"
+requires-python = ">=3.11"
+
+license = "MIT"
+license-files = ["LICENSE"]
+
+authors = [
+    { name = "Yixin Gou", email = "yg3087@columbia.edu" }
+]
+
+keywords = [
+    "census",
+    "economics",
+    "economic-indicators",
+    "api",
+    "pandas",
+    "retail-sales",
+    "housing",
+    "business-formation",
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+dependencies = [
+    "pandas>=2.0",
+    "requests>=2.31",
+]
+
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"
+
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-mock>=3.12",
+    "jupyter",
+    "ipykernel",
+    "matplotlib",
+]
+
+docs = [
+    "sphinx>=8.0",
+    "sphinx-rtd-theme>=3.0",
+]
